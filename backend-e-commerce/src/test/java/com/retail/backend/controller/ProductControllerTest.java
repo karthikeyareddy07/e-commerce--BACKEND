@@ -36,6 +36,17 @@ class ProductControllerTest {
     @MockitoBean
     private ProductService productService;
 
+    @Test
+    void categorySearchUsesDefaultPagination() throws Exception {
+        when(productService.searchPaginatedByCategory("electronics", 0, 5, "id", "asc"))
+            .thenReturn(new com.retail.backend.dto.PagedProductResponseDto(List.of(sampleDto()), 0, 5, 1L, 1));
+
+        mockMvc.perform(get("/products/search/category/page").param("category", "electronics"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].category").value("electronics"))
+            .andExpect(jsonPath("$.pageSize").value(5));
+    }
+
     private ProductResponseDto sampleDto() {
         return new ProductResponseDto(
             1L,
@@ -59,7 +70,7 @@ class ProductControllerTest {
             .thenReturn(new com.retail.backend.dto.PagedProductResponseDto(
                 List.of(sampleDto()), 0, 10, 1L, 1));
 
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/products"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].id").value(1))
             .andExpect(jsonPath("$.content[0].title").value("Sample Product"));
@@ -70,7 +81,7 @@ class ProductControllerTest {
         when(productService.getProductById(999L))
             .thenThrow(new ProductNotFoundException("Product not found with id: 999"));
 
-        mockMvc.perform(get("/api/products/999"))
+        mockMvc.perform(get("/products/999"))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.message").value("Product not found with id: 999"));
@@ -100,7 +111,7 @@ class ProductControllerTest {
             }
             """;
 
-        mockMvc.perform(post("/api/products")
+        mockMvc.perform(post("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload))
             .andExpect(status().isCreated())
@@ -129,7 +140,7 @@ class ProductControllerTest {
             }
             """;
 
-        mockMvc.perform(post("/api/products")
+        mockMvc.perform(post("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidPayload))
             .andExpect(status().isBadRequest())
@@ -140,7 +151,7 @@ class ProductControllerTest {
     void deleteProductReturns204() throws Exception {
         doNothing().when(productService).deleteProduct(21L);
 
-        mockMvc.perform(delete("/api/products/21"))
+        mockMvc.perform(delete("/products/21"))
             .andExpect(status().isNoContent());
     }
 }

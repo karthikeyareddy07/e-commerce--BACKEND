@@ -23,6 +23,16 @@ class ProductRepositoryTest {
     @Autowired
     private ProductRepository productRepository;
 
+    @Test
+    void categoryPagesMatchExactlyIgnoringCase() {
+        var first = org.springframework.data.domain.PageRequest.of(0, 1);
+        var result = productRepository.findByCategoryIgnoreCase("JEWELERY", first);
+        assertEquals(1, result.getTotalElements());
+        assertEquals("jewelery", result.getContent().get(0).getCategory());
+        assertTrue(productRepository.findByCategoryIgnoreCase("jewelery", first.next()).isEmpty());
+        assertTrue(productRepository.findByCategoryIgnoreCase("jewel", first).isEmpty());
+    }
+
     @BeforeEach
     void setUp() {
         productRepository.deleteAll();

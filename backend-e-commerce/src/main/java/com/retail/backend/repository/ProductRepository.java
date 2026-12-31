@@ -31,6 +31,8 @@ public interface ProductRepository extends JpaRepository<RetailProduct, Long> {
 
     List<RetailProduct> findByCategoryIgnoreCase(String category);
 
+    Page<RetailProduct> findByCategoryIgnoreCase(String category, Pageable pageable);
+
     List<RetailProduct> findByPriceBetween(BigDecimal minPrice, BigDecimal maxPrice);
 
     @Query("SELECT DISTINCT p.category FROM RetailProduct p")

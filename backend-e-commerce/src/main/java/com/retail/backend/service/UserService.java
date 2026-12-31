@@ -1,13 +1,13 @@
 package com.retail.backend.service;
 
+import com.retail.backend.dto.RegisterRequest;
 import com.retail.backend.model.User;
-import com.retail.backend.repository.UserRepository;
 
 import java.util.Optional;
 
 public interface UserService {
 
-    User register(User user);
+    User register(RegisterRequest request);
 
     Optional<User> getByEmail(String email);
 

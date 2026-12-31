@@ -41,6 +41,8 @@ public interface ProductService {
 
     List<ProductResponseDto> filterByCategory(String category);
 
+    PagedProductResponseDto searchPaginatedByCategory(String category, int page, int size, String sortBy, String sortDir);
+
     List<ProductResponseDto> filterByPriceRange(BigDecimal minPrice, BigDecimal maxPrice);
 
     /** Paginated search by partial title */

@@ -163,6 +163,16 @@ public class ProductServiceImpl implements ProductService {
     public PagedProductResponseDto searchPaginatedByTitle(String title, int page, int size, String sortBy, String sortDir) {
         Pageable pageable = BuildablePageable.of(page, size, sortBy, sortDir);
         Page<RetailProduct> productPage = productRepository.findByTitleContainingIgnoreCase(title, pageable);
+        return toPagedResponse(productPage);
+    }
+
+    @Override
+    public PagedProductResponseDto searchPaginatedByCategory(String category, int page, int size, String sortBy, String sortDir) {
+        Pageable pageable = BuildablePageable.of(page, size, sortBy, sortDir);
+        return toPagedResponse(productRepository.findByCategoryIgnoreCase(category, pageable));
+    }
+
+    private PagedProductResponseDto toPagedResponse(Page<RetailProduct> productPage) {
         List<ProductResponseDto> dtoList = productPage.getContent().stream()
                 .map(ProductMapper::toDto)
                 .collect(Collectors.toList());

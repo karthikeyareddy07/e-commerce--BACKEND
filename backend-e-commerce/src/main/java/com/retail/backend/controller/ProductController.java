@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 
 @Tag(name = "Products", description = "API endpoints for managing e-commerce products")
 @RestController
-@RequestMapping("/api/products")
+@RequestMapping("/products")
 public class ProductController {
 
     @Autowired
@@ -255,6 +255,17 @@ public class ProductController {
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir) {
         return ResponseEntity.ok(productService.searchPaginatedByTitle(title, page, size, sortBy, sortDir));
+    }
+
+    @Operation(summary = "Search products by category with pagination")
+    @GetMapping("/search/category/page")
+    public ResponseEntity<PagedProductResponseDto> searchPaginatedByCategory(
+            @RequestParam String category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        return ResponseEntity.ok(productService.searchPaginatedByCategory(category, page, size, sortBy, sortDir));
     }
 
     @Operation(summary = "Get distinct product categories")
