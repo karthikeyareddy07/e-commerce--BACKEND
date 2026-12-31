@@ -42,7 +42,6 @@ public class ProductResponseDto {
     @Min(value = 0, message = "Stock quantity must be at least 0")
     private Integer stockQuantity;
 
-    @Embedded
     private RetailRatingDto ratingDto;
 
     public ProductResponseDto() {

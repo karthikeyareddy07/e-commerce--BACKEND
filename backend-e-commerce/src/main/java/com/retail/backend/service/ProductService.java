@@ -1,8 +1,8 @@
 package com.retail.backend.service;
 
 import com.retail.backend.dto.*;
-import com.retail.backend.entity.RetailProduct;
-
+import com.retail.backend.model.RetailProduct;
+import com.retail.backend.model.RetailRating;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -13,6 +13,7 @@ import java.util.List;
  * - Stock management
  * - Advanced search and filtering
  * - Product enrichment from external sources
+ * - Rating management
  */
 public interface ProductService {
 
@@ -41,4 +42,23 @@ public interface ProductService {
     List<ProductResponseDto> filterByCategory(String category);
 
     List<ProductResponseDto> filterByPriceRange(BigDecimal minPrice, BigDecimal maxPrice);
+
+    /** Paginated search by partial title */
+    PagedProductResponseDto searchPaginatedByTitle(String title, int page, int size, String sortBy, String sortDir);
+
+    /** Get distinct categories (case-insensitive) */
+    List<String> getDistinctCategories();
+
+    /** Search products by category with ILIKE filter */
+    List<ProductResponseDto> searchByCategoryLike(String category);
+
+    RetailRatingDto getProductRating(Long id);
+
+    ProductResponseDto getProductByUuid(String uuid);
+
+    List<ProductResponseDto> getLowStockProducts(Integer threshold);
+
+    List<ProductResponseDto> filterByBrand(String brand);
+
+    ProductResponseDto updateProductRating(Long id, RetailRatingDto ratingDto);
 }

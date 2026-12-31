@@ -1,9 +1,7 @@
 package com.retail.backend.controller;
 
+import com.retail.backend.config.BuildablePageable;
 import com.retail.backend.dto.*;
-import com.retail.backend.entity.RetailProduct;
-import com.retail.backend.mapper.ProductMapper;
-import com.retail.backend.repository.ProductRepository;
 import com.retail.backend.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,14 +17,14 @@ import io.swagger.v3.oas.annotations.*;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.parameters.RequestParam;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.opers.Operation;
+import io.swagger.v3.oas.annotations.Operation;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.UUID;
+import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
 
 @Tag(name = "Products", description = "API endpoints for managing e-commerce products")
 @RestController
@@ -35,12 +33,6 @@ public class ProductController {
 
     @Autowired
     private ProductService productService;
-
-    @Autowired
-    private ProductMapper productMapper;
-
-    @Autowired
-    private ProductRepository productRepository;
 
     @Operation(summary = "Get all products with pagination")
     @ApiResponses(value = {
@@ -53,15 +45,7 @@ public class ProductController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDir).ascending());
-        Page<RetailProduct> productPage = productRepository.findAll(pageable);
-        List<ProductResponseDto> dtoList = productPage.getContent().stream()
-                .map(productMapper::toDto)
-                .collect(Collectors.toList());
-        PagedProductResponseDto pagedDto = new PagedProductResponseDto(
-                dtoList, productPage.getNumber(), productPage.getSize(),
-                productPage.getTotalElements(), productPage.getTotalPages());
-        return ResponseEntity.ok(pagedDto);
+        return ResponseEntity.ok(productService.getProductsPaged(page, size, sortBy, sortDir));
     }
 
     @Operation(summary = "Get product by ID")
@@ -72,9 +56,8 @@ public class ProductController {
     })
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponseDto> getProductById(@PathVariable Long id) {
-        return productService.getProductById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        ProductResponseDto product = productService.getProductById(id);
+        return ResponseEntity.ok(product);
     }
 
     @Operation(summary = "Create a new product")
@@ -99,9 +82,8 @@ public class ProductController {
     })
     @PutMapping("/{id}")
     public ResponseEntity<ProductResponseDto> updateProduct(@PathVariable Long id, @Valid @RequestBody ProductRequestDto requestDto) {
-        return productService.updateProduct(id, requestDto)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        ProductResponseDto updated = productService.updateProduct(id, requestDto);
+        return ResponseEntity.ok(updated);
     }
 
     @Operation(summary = "Patch a product")
@@ -113,9 +95,8 @@ public class ProductController {
     })
     @PatchMapping("/{id}")
     public ResponseEntity<ProductResponseDto> patchProduct(@PathVariable Long id, @Valid @RequestBody ProductPatchRequestDto patchDto) {
-        return productService.patchProduct(id, patchDto)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        ProductResponseDto patched = productService.patchProduct(id, patchDto);
+        return ResponseEntity.ok(patched);
     }
 
     @Operation(summary = "Delete a product")
@@ -205,14 +186,7 @@ public class ProductController {
     })
     @GetMapping("/{id}/rating")
     public ResponseEntity<RetailRatingDto> getProductRating(@PathVariable Long id) {
-        RetailProduct product = productRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Product not found with id: " + id));
-        RetailRatingDto ratingDto = new RetailRatingDto(
-                product.getRating().getRatingValue(),
-                product.getRating().getReviewCount(),
-                product.getRating().getRatingDistribution(),
-                product.getRating().getLastReviewed());
-        return ResponseEntity.ok(ratingDto);
+        return ResponseEntity.ok(productService.getProductRating(id));
     }
 
     @Operation(summary = "Update product rating")
@@ -226,11 +200,8 @@ public class ProductController {
     public ResponseEntity<RetailRatingDto> updateProductRating(
             @PathVariable Long id,
             @Valid @RequestBody RetailRatingDto ratingDto) {
-        RetailProduct product = productRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Product not found with id: " + id));
-        // Update rating fields
-        // Rating update logic would go here
-        return ResponseEntity.ok(ratingDto);
+        ProductResponseDto updatedProduct = productService.updateProductRating(id, ratingDto);
+        return ResponseEntity.ok(updatedProduct.getRatingDto());
     }
 
     @Operation(summary = "Get product by UUID")
@@ -241,9 +212,12 @@ public class ProductController {
     })
     @GetMapping("/uuid/{uuid}")
     public ResponseEntity<ProductResponseDto> getProductByUuid(@PathVariable String uuid) {
-        return productRepository.findByUuid(uuid)
-                .map(product -> ResponseEntity.ok(productMapper.toDto(product)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        try {
+            ProductResponseDto product = productService.getProductByUuid(uuid);
+            return ResponseEntity.ok(product);
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @Operation(summary = "Get products by brand")
@@ -266,5 +240,41 @@ public class ProductController {
     public ResponseEntity<List<ProductResponseDto>> getLowStockProducts(
             @RequestParam(defaultValue = "10") int threshold) {
         return ResponseEntity.ok(productService.getLowStockProducts(threshold));
+    }
+
+    @Operation(summary = "Search products by title with pagination")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully searched products",
+                    content = @Content(schema = @Schema(implementation = ProductResponseDto.class)))
+    })
+    @GetMapping("/search/title-paginated")
+    public ResponseEntity<PagedProductResponseDto> searchPaginatedByTitle(
+            @RequestParam String title,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        return ResponseEntity.ok(productService.searchPaginatedByTitle(title, page, size, sortBy, sortDir));
+    }
+
+    @Operation(summary = "Get distinct product categories")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved distinct categories",
+                    content = @Content(schema = @Schema(implementation = String.class)))
+    })
+    @GetMapping("/categories/distinct")
+    public ResponseEntity<List<String>> getDistinctCategories() {
+        return ResponseEntity.ok(productService.getDistinctCategories());
+    }
+
+    @Operation(summary = "Search products by category like")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully searched products",
+                    content = @Content(schema = @Schema(implementation = ProductResponseDto.class)))
+    })
+    @GetMapping("/search/category-like")
+    public ResponseEntity<List<ProductResponseDto>> searchByCategoryLike(
+            @RequestParam String category) {
+        return ResponseEntity.ok(productService.searchByCategoryLike(category));
     }
 }

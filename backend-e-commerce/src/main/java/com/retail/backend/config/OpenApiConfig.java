@@ -1,20 +1,36 @@
 package com.retail.backend.config;
 
-import io.springfox.openapi.annotations.info.Info;
-import io.springfox.openapi.annotations.info.Contact;
-import io.springfox.openapi.annotations.info.License;
-import io.springfox.openapi.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-@OpenAPIDefinition(info = @Info(
-        title = "Retail E-Commerce Backend API",
-        description = "API for managing e-commerce products, categories, ratings, and orders",
-        version = "2.0.0",
-        contact = @Contact(name = "Retail Backend Team", email = "contact@retail-backend.com"),
-        license = @License(name = "Apache 2.0", url = "https://www.apache.org/licenses/LICENSE-2.0")
-))
 @Configuration
 public class OpenApiConfig {
 
+    @Bean
+    public OpenAPI openAPI() {
+        return new OpenAPI()
+                .info(new Info()
+                        .title("Retail E-Commerce Backend API")
+                        .description("API for managing e-commerce products, categories, ratings, and orders")
+                        .version("2.0.0")
+                        .contact(new Contact()
+                                .name("Retail Backend Team")
+                                .email("contact@retail-backend.com"))
+                        .license(new License()
+                                .name("Apache 2.0")
+                                .url("https://www.apache.org/licenses/LICENSE-2.0")))
+                .components(new Components()
+                        .addSecuritySchemes("bearerAuth", new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
+    }
 }
